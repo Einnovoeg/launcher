@@ -33,6 +33,7 @@
 #include "cp0_keyboard_keymap.h"
 #include "cp0_keyboard_navigation_contract.h"
 #include "cp0_keyboard_lvgl_input.h"
+#include "cp0_gamepad_input.h"
 #include "../cp0_keyboard_thread_lifecycle.h"
 #include "../cp0_keyboard_queue.h"
 #include "cp0_esc_state.h"
@@ -697,12 +698,14 @@ void init_input(void)
     }
 
     cp0_keyboard_thread_mark_started(&keyboard_thread_lifecycle);
+    cp0_gamepad_input_start();
     cp0_keyboard_create_lvgl_input_devices();
     pthread_mutex_unlock(&keyboard_thread_mutex);
 }
 
 void deinit_input(void)
 {
+    cp0_gamepad_input_stop();
     pthread_t thread;
     int should_join = 0;
     atomic_store_explicit(&keyboard_shutdown_requested, true,

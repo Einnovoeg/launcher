@@ -16,11 +16,21 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 binary="${TMPDIR:-/tmp}/cp0_lvgl_test_async_utils.$$"
 init_plan_object="${TMPDIR:-/tmp}/cp0_lvgl_test_init_plan.$$"
 esc_state_object="${TMPDIR:-/tmp}/cp0_esc_state.$$.$$.o"
+gamepad_keymap_object="${TMPDIR:-/tmp}/cp0_gamepad_keymap.$$.$$.o"
 gc_sections_flag="-Wl,--gc-sections"
 if [ "$(uname -s)" = "Darwin" ]; then
     gc_sections_flag="-Wl,-dead_strip"
 fi
-trap 'rm -f "$binary" "$init_plan_object" "$esc_state_object"' EXIT HUP INT TERM
+trap 'rm -f "$binary" "$init_plan_object" "$esc_state_object" "$gamepad_keymap_object"' EXIT HUP INT TERM
+
+"${CC:-cc}" -std=c11 -Wall -Wextra -Werror \
+    -I"$root/include" -I"$root/src/cp0" \
+    -c "$root/src/cp0/cp0_gamepad_keymap.c" -o "$gamepad_keymap_object"
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror \
+    -I"$root/include" "$gamepad_keymap_object" \
+    "$root/tests/test_gamepad_navigation.cpp" -o "$binary"
+"$binary"
+
 "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -I"$root/include" \
     -c "$root/src/cp0_esc_state.c" -o "$esc_state_object"
 

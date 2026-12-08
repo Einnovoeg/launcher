@@ -1,6 +1,6 @@
 # 07 - Input System and Key Mapping
 
-This chapter explains APPLaunch's keyboard input thread, the `key_item` event structure, LVGL event dispatch, key mappings on the home screen and built-in pages, terminal input escaping, and debugging notes. The key source files are `ext_components/cp0_lvgl/include/keyboard_input.h`, `projects/APPLaunch/main/ui/ui.h`, `ext_components/cp0_lvgl/src/cp0/cp0_lvgl_keyboard.c`, `ext_components/cp0_lvgl/src/sdl/sdl_lvgl_keyboard.c`, `projects/APPLaunch/main/ui/ui_launch_page.cpp`, and `projects/APPLaunch/main/ui/page_app/*.hpp`.
+This chapter explains APPLaunch's keyboard and gamepad input, the `key_item` event structure, LVGL event dispatch, key mappings on the home screen and built-in pages, terminal input escaping, and debugging notes. The key source files are `ext_components/cp0_lvgl/include/keyboard_input.h`, `projects/APPLaunch/main/ui/ui.h`, `ext_components/cp0_lvgl/src/cp0/cp0_lvgl_keyboard.c`, `ext_components/cp0_lvgl/src/cp0/cp0_gamepad_input.c`, `ext_components/cp0_lvgl/src/sdl/sdl_lvgl_keyboard.c`, `projects/APPLaunch/main/ui/ui_launch_page.cpp`, and `projects/APPLaunch/main/ui/page_app/*.hpp`.
 
 ## 1. Input System Overview
 
@@ -40,6 +40,8 @@ cp0_keypad_read_cb()
 if (LV_EVENT_KEYBOARD == 0)
     LV_EVENT_KEYBOARD = lv_event_register_id();
 ```
+
+On the device, a separate evdev reader scans `/dev/input/event*` for standard gamepad controls and injects their navigation keys into the same keyboard queue. D-pad and left-stick directions map to arrows; South/A and Start map to Enter; East/B and Select map to Escape. Stick movement uses a center deadzone and held directions repeat. The SDL simulator continues to use its existing keyboard input path.
 
 ## 2. `key_item` Data Structure
 
