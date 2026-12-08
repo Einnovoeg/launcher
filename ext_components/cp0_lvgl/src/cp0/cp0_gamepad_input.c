@@ -50,6 +50,7 @@ struct gamepad_device {
     struct input_absinfo axis_info[GAMEPAD_AXIS_COUNT];
     bool axis_available[GAMEPAD_AXIS_COUNT];
     uint32_t axis_key[GAMEPAD_AXIS_COUNT];
+    bool syn_dropped;
 };
 
 static struct gamepad_device gamepads[CP0_GAMEPAD_COUNT];
@@ -190,8 +191,52 @@ static void update_axis(struct gamepad_device *device, uint32_t code, int value)
     set_axis_key(device, (enum gamepad_axis)axis, next_key);
 }
 
+static void resynchronize_gamepad(struct gamepad_device *device)
+{
+    unsigned long key_bits[(KEY_MAX / (sizeof(unsigned long) * 8)) + 1] = {0};
+    const bool have_key_state = ioctl(device->fd, EVIOCGKEY(sizeof(key_bits)), key_bits) >= 0;
+    if (!have_key_state)
+        SLOGW("[GAMEPAD] failed to read button state while resynchronizing %s: %s",
+              device->path, strerror(errno));
+
+    for (uint32_t code = 0; code <= KEY_MAX; ++code) {
+        const uint32_t key = cp0_gamepad_button_key(code);
+        if (key)
+            set_button_key(device, code,
+                           have_key_state && bit_is_set(key_bits, code) ? key : 0);
+    }
+
+    const uint32_t codes[GAMEPAD_AXIS_COUNT] = {ABS_X, ABS_Y, ABS_HAT0X, ABS_HAT0Y};
+    for (int axis = 0; axis < GAMEPAD_AXIS_COUNT; ++axis) {
+        struct input_absinfo info;
+        if (ioctl(device->fd, EVIOCGABS(codes[axis]), &info) == 0) {
+            device->axis_info[axis] = info;
+            device->axis_available[axis] = true;
+            update_axis(device, codes[axis], info.value);
+        }
+        else if (device->axis_available[axis]) {
+            SLOGW("[GAMEPAD] failed to read axis %u while resynchronizing %s: %s",
+                  codes[axis], device->path, strerror(errno));
+            set_axis_key(device, (enum gamepad_axis)axis, 0);
+        }
+    }
+}
+
 static void process_event(struct gamepad_device *device, const struct input_event *event)
 {
+    const enum cp0_gamepad_event_action action =
+        cp0_gamepad_event_sync_action(&device->syn_dropped, event->type, event->code);
+    if (action == CP0_GAMEPAD_EVENT_DROPPED) {
+        release_device_inputs(device);
+        return;
+    }
+    if (action == CP0_GAMEPAD_EVENT_IGNORE)
+        return;
+    if (action == CP0_GAMEPAD_EVENT_RESYNC) {
+        resynchronize_gamepad(device);
+        return;
+    }
+
     if (event->type == EV_KEY) {
         const uint32_t key = cp0_gamepad_button_key(event->code);
         if (!key || event->code > KEY_MAX)

@@ -48,5 +48,26 @@ int main()
     assert(cp0_gamepad_axis_key(kAbsHat0Y, 0, -1, 1, KEY_DOWN) == 0);
     assert(cp0_gamepad_axis_key(0xffff, 1, -1, 1, 0) == 0);
     assert(cp0_gamepad_axis_key(kAbsX, -20000, 32767, -32768, 0) == 0);
+
+    constexpr uint32_t kEvSyn = 0;
+    constexpr uint32_t kEvKey = 1;
+    constexpr uint32_t kEvAbs = 3;
+    constexpr uint32_t kSynReport = 0;
+    constexpr uint32_t kSynDropped = 3;
+    bool dropped = false;
+    assert(cp0_gamepad_event_sync_action(&dropped, kEvKey, kBtnSouth) ==
+           CP0_GAMEPAD_EVENT_PROCESS);
+    assert(cp0_gamepad_event_sync_action(&dropped, kEvSyn, kSynDropped) ==
+           CP0_GAMEPAD_EVENT_DROPPED);
+    assert(dropped);
+    assert(cp0_gamepad_event_sync_action(&dropped, kEvKey, kBtnSouth) ==
+           CP0_GAMEPAD_EVENT_IGNORE);
+    assert(cp0_gamepad_event_sync_action(&dropped, kEvAbs, kAbsX) ==
+           CP0_GAMEPAD_EVENT_IGNORE);
+    assert(cp0_gamepad_event_sync_action(&dropped, kEvSyn, kSynReport) ==
+           CP0_GAMEPAD_EVENT_RESYNC);
+    assert(!dropped);
+    assert(cp0_gamepad_event_sync_action(&dropped, kEvKey, kBtnSouth) ==
+           CP0_GAMEPAD_EVENT_PROCESS);
     return 0;
 }

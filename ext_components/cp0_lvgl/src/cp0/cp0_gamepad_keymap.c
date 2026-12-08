@@ -23,6 +23,31 @@
 #define ABS_HAT0Y 0x11
 #endif
 
+#ifndef EV_SYN
+#define EV_SYN 0x00
+#define SYN_REPORT 0
+#define SYN_DROPPED 3
+#endif
+
+enum cp0_gamepad_event_action cp0_gamepad_event_sync_action(bool *dropped,
+                                                             uint32_t type,
+                                                             uint32_t code)
+{
+    if (!dropped)
+        return CP0_GAMEPAD_EVENT_IGNORE;
+    if (type == EV_SYN && code == SYN_DROPPED) {
+        *dropped = true;
+        return CP0_GAMEPAD_EVENT_DROPPED;
+    }
+    if (!*dropped)
+        return CP0_GAMEPAD_EVENT_PROCESS;
+    if (type == EV_SYN && code == SYN_REPORT) {
+        *dropped = false;
+        return CP0_GAMEPAD_EVENT_RESYNC;
+    }
+    return CP0_GAMEPAD_EVENT_IGNORE;
+}
+
 uint32_t cp0_gamepad_button_key(uint32_t code)
 {
     switch (code) {

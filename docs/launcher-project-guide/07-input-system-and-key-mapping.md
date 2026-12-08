@@ -42,6 +42,7 @@ if (LV_EVENT_KEYBOARD == 0)
 ```
 
 On the device, a separate evdev reader scans `/dev/input/event*` for standard gamepad controls and injects their navigation keys into the same keyboard queue. D-pad and left-stick directions map to arrows; South/A and Start map to Enter; East/B and Select map to Escape. Stick movement uses a center deadzone and held directions repeat. The SDL simulator continues to use its existing keyboard input path.
+If the kernel reports `EV_SYN/SYN_DROPPED`, the reader discards events through the next `SYN_REPORT` and reconciles the controller's current button and axis state to prevent stuck navigation keys.
 
 ## 2. `key_item` Data Structure
 
